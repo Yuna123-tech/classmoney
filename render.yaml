@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: classbank-ai
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npx tsx server.ts
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_PATH
+        value: /data/classbank.db
+      - key: GEMINI_API_KEY
+        sync: false # Set this in Render dashboard
+    disk:
+      name: classbank-data
+      mountPath: /data
+      sizeGB: 1
