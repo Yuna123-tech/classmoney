@@ -239,30 +239,28 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  const handleTeacherLogin = async () => {
-    const res = await fetch('/api/auth/teacher', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ password: authPassword })
-    });
-    if (res.ok) {
+ const handleTeacherLogin = async () => {
+    // 서버에 물어보지 않고 브라우저에서 즉시 비밀번호 '1234'를 확인합니다.
+    if (authPassword === "1234") { 
       setIsTeacherAuth(true);
       setAuthPassword("");
-      const settingsRes = await fetch('/api/settings');
-      const settingsData = await settingsRes.json();
       
-      if (settingsData.currency_name) setCurrencyName(settingsData.currency_name);
-      
-      if (settingsData.gemini_api_key) {
-        setGeminiApiKey(settingsData.gemini_api_key);
-      } else {
-        setShowSetupModal(true);
-        setActiveTab('guide');
+      // 서버가 없더라도 에러로 멈추지 않게 방어막을 칩니다.
+      try {
+        const settingsRes = await fetch('/api/settings');
+        if (settingsRes.ok) {
+          const settingsData = await settingsRes.json();
+          if (settingsData.currency_name) setCurrencyName(settingsData.currency_name);
+          if (settingsData.gemini_api_key) setGeminiApiKey(settingsData.gemini_api_key);
+        }
+        fetchData(); 
+      } catch (e) {
+        console.error("서버 응답 없음: 일단 로그인을 유지합니다.");
       }
       
-      fetchData(); // Load the rest of the data
+      showToast("선생님 환영합니다! ✨");
     } else {
-      alert("비밀번호가 틀렸습니다.");
+      alert("비밀번호가 틀렸습니다. (초기 비밀번호: 1234)");
     }
   };
 
