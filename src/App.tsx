@@ -240,22 +240,36 @@ export default function App() {
   };
 
  const handleTeacherLogin = async () => {
-    // 서버에 물어보지 않고 브라우저에서 즉시 비밀번호 '1234'를 확인합니다.
+    // 1. 초기 비밀번호 '1234'로 로그인을 시도합니다.
+    // (서버가 응답하지 않는 상황을 대비해 브라우저에서 직접 확인합니다.)
     if (authPassword === "1234") { 
       setIsTeacherAuth(true);
       setAuthPassword("");
       
-      // 서버가 없더라도 에러로 멈추지 않게 방어막을 칩니다.
+      // 2. 로그인 성공 후 서버 데이터를 가져오려 시도합니다.
       try {
         const settingsRes = await fetch('/api/settings');
         if (settingsRes.ok) {
           const settingsData = await settingsRes.json();
+          
+          // 기존에 설정된 화폐 이름이나 API 키가 있다면 불러옵니다.
           if (settingsData.currency_name) setCurrencyName(settingsData.currency_name);
-          if (settingsData.gemini_api_key) setGeminiApiKey(settingsData.gemini_api_key);
+          if (settingsData.gemini_api_key) {
+            setGeminiApiKey(settingsData.gemini_api_key);
+          } else {
+            // API 키가 없다면 바로 입력창(SetupModal)을 띄웁니다.
+            setShowSetupModal(true);
+          }
+        } else {
+          // 서버 응답이 없으면(404 등) 신규 사용자로 간주하고 설정창을 띄웁니다.
+          setShowSetupModal(true);
         }
-        fetchData(); 
+        
+        fetchData(); // 학생 명단 등 나머지 데이터 로드 시도
       } catch (e) {
-        console.error("서버 응답 없음: 일단 로그인을 유지합니다.");
+        // 서버와 연결이 완전히 안 되는 배포 환경에서도 설정창은 띄워줍니다.
+        console.error("서버 연결 실패 - 로컬 모드로 전환");
+        setShowSetupModal(true);
       }
       
       showToast("선생님 환영합니다! ✨");
